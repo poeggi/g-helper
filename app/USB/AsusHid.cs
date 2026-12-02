@@ -157,15 +157,17 @@ public static class AsusHid
         Write(new List<byte[]> { data }, log);
     }
 
-    public static void Write(List<byte[]> dataList, string log = "USB", int[]? pids = null)
+    public static bool Write(List<byte[]> dataList, string log = "USB", int[]? pids = null)
     {
         var devices = FindDevices(AURA_ID, pids);
-        if (devices is null) return;
+        if (devices is null) return false;
 
+        bool written = false;
         lock (hidLock)
         foreach (var device in devices)
             try
             {
+                bool ok = true;
                 using (var stream = device.Open())
                     foreach (var data in dataList)
                         try
@@ -175,13 +177,16 @@ public static class AsusHid
                         }
                         catch (Exception ex)
                         {
+                            ok = false;
                             if (log is not null) Logger.WriteLine($"Error writing {log} {device.ProductID.ToString("X")}: {ex.Message} {BitConverter.ToString(data)} ");
                         }
+                written |= ok;
             }
             catch (Exception ex)
             {
                 if (log is not null) Logger.WriteLine($"Error opening {log} {device.ProductID.ToString("X")}: {ex.Message}");
             }
+        return written;
     }
 
     public static void SetFeatureAura(byte[] data, bool retry = true)

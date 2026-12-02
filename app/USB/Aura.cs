@@ -965,7 +965,7 @@ namespace GHelper.USB
 
             if (Mode == AuraMode.BATTERY)
             {
-                CustomRGB.ApplyBattery();
+                CustomRGB.ApplyBattery(true);
                 timer.Interval = 30000;
                 timer.Start();
                 return;
@@ -1142,6 +1142,7 @@ namespace GHelper.USB
             static Color colorLow = Color.Red;
             static Color colorMid = Color.Yellow;
             static Color colorHigh = Color.Lime;
+            static int? lastBatteryColor;
 
             static Color colorUltimate = ColorTranslator.FromHtml(AppConfig.GetString("color_ultimate", "#FF0000"));
             static Color colorStandard = ColorTranslator.FromHtml(AppConfig.GetString("color_standard", "#FFFF00"));
@@ -1240,7 +1241,7 @@ namespace GHelper.USB
                 ApplyDirect(color, init);
             }
 
-            public static void ApplyBattery()
+            public static void ApplyBattery(bool init = false)
             {
                 float battery = (float)HardwareControl.GetBatteryChargePercentage();
                 Color color = colorLow;
@@ -1269,8 +1270,10 @@ namespace GHelper.USB
                 if (AppConfig.IsAlly()) color = ColorDim(color);
                 PeripheralsProvider.StreamMouseColor(color);
                 PeripheralsProvider.StreamKeyboardColor(color);
-                AsusHid.Write(new List<byte[]> { AuraMessage(AuraMode.AuraStatic, color, color, 0xeb), MESSAGE_APPLY, MESSAGE_SET });
+                if (!init && lastBatteryColor == color.ToArgb()) return;
+                bool written = AsusHid.Write(new List<byte[]> { AuraMessage(AuraMode.AuraStatic, color, color, 0xeb), MESSAGE_APPLY, MESSAGE_SET });
                 if (isACPI) Program.acpi.TUFKeyboardRGB(AuraMode.AuraStatic, color, 0xeb);
+                lastBatteryColor = (written || isACPI) ? color.ToArgb() : null;
             }
 
             public static void ApplyAmbient(bool init = false)
