@@ -102,7 +102,7 @@ namespace GHelper.Input
             if (!AsusService.IsAsusOptimizationRunning())
             {
                 Program.acpi.DeviceGet(AsusACPI.CameraShutter);
-                listener = new KeyboardListener(HandleEvent);
+                Interlocked.Exchange(ref listener, new KeyboardListener(HandleEvent))?.Dispose();
                 InitCamera();
             }
             else
